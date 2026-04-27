@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  STUDENT
+}
+
+model User {
+  id         String   @id @default(uuid())
+  name       String
+  email      String   @unique
+  password   String
+  role       Role
+  studentCode String? @unique @map("student_code")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  coursesCreated     Course[]     @relation("CourseCreator")
+  enrollments        Enrollment[] @relation("StudentEnrollments")
+  assignedEnrollments Enrollment[] @relation("EnrollmentAssigner")
+  videoProgress      VideoProgress[]
+
+  @@index([role])
+  @@map("users")
+}
+
+model Course {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  createdBy   String   @map("created_by")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  isDeleted   Boolean  @default(false)
+  deletedAt   DateTime?
+
+  creator     User         @relation("CourseCreator", fields: [createdBy], references: [id])
+  lessons     Lesson[]
+  enrollments Enrollment[]
+
+  @@map("courses")
+}
+
+model Lesson {
+  id          String   @id @default(uuid())
+  courseId    String   @map("course_id")
+  title       String
+  description String?
+  videoUrl    String   @map("video_url")
+  duration    Int
+  position    Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  isDeleted Boolean  @default(false)
+  deletedAt DateTime?
+
+  course        Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  videoProgress VideoProgress[]
+
+  @@index([courseId])
+  @@unique([courseId, position])
+  @@unique([title, courseId])
+  @@map("lessons")
+}
+
+model Enrollment {
+  id         String   @id @default(uuid())
+  studentId  String   @map("student_id")
+  courseId   String   @map("course_id")
+  assignedBy String   @map("assigned_by")
+  enrolledAt DateTime @default(now()) @map("enrolled_at")
+  isDeleted  Boolean  @default(false)
+  deletedAt  DateTime?
+
+  student  User   @relation("StudentEnrollments", fields: [studentId], references: [id], onDelete: Cascade)
+  assigner User   @relation("EnrollmentAssigner", fields: [assignedBy], references: [id])
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, courseId])
+  @@index([studentId])
+  @@index([courseId])
+  @@map("enrollments")
+}
+
+model VideoProgress {
+  id              String   @id @default(uuid())
+  studentId       String   @map("student_id")
+  lessonId        String   @map("lesson_id")
+  lastPosition    Int      @default(0) @map("last_position")
+  watchPercentage Float    @default(0) @map("watch_percentage")
+  isCompleted     Boolean  @default(false) @map("is_completed")
+  timeSpent       Int      @default(0) @map("time_spent")
+  completedAt     DateTime? @map("completed_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  student User   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lesson  Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, lessonId])
+  @@index([studentId])
+  @@index([lessonId])
+  @@index([studentId, isCompleted])
+  @@map("video_progress")
+}
