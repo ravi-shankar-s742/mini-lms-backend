@@ -49,7 +49,6 @@ Create a `.env` file in the root directory:
 DATABASE_URL=postgresql://user:password@localhost:5432/lms_db
 JWT_SECRET=your_secret_key
 PORT=5000
-NODE_ENV=development
 ```
 
 > All required variables are listed in `.env.example`
@@ -59,8 +58,15 @@ NODE_ENV=development
 ```bash
 npx prisma migrate dev
 ```
+### 5. Seed Database
 
-### 5. Start server
+Populate database with sample data:
+
+```bash
+npx prisma db seed
+```
+
+### 6. Start server
 
 ```bash
 npm run dev
